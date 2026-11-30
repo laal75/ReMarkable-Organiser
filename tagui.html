@@ -1,0 +1,778 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tablet Tags</title>
+<style>
+:root {
+  --bg: #f6f5f1; --panel: #ffffff; --ink: #1f1e1b; --muted: #6b6862; --line: #e3e0d8;
+  --chip: #eceae3; --chip-ink: #33312c; --accent: #2f6f5e; --accent-ink: #fff;
+  --add: #1f7a3f; --add-bg: #e3f3e8; --rem: #b23a2e; --rem-bg: #f8e4e1; --warn: #9a6b00;
+  --sel: #dcebe6; --shadow: 0 1px 2px rgba(0,0,0,.06), 0 2px 8px rgba(0,0,0,.04);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #171716; --panel: #212120; --ink: #ecebe6; --muted: #a29f97; --line: #34332f;
+    --chip: #2e2d2a; --chip-ink: #e2e0d9; --accent: #5fb39b; --accent-ink: #0f1a17;
+    --add: #6fd08f; --add-bg: #1d3325; --rem: #f08b7f; --rem-bg: #3a2220; --warn: #e0b44a;
+    --sel: #233a33; --shadow: none;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; border: 1px solid var(--line); background: var(--panel); border-radius: 7px; padding: 5px 10px; }
+button:hover { border-color: var(--muted); }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+button:disabled { opacity: .5; cursor: default; }
+input, select { border: 1px solid var(--line); background: var(--panel); border-radius: 7px; padding: 5px 8px; }
+input:focus, select:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+header { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line);
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 16px; }
+header h1 { font-size: 16px; margin: 0 10px 0 0; }
+header .grow { flex: 1; }
+#q { min-width: 200px; flex: 1; max-width: 420px; }
+label.tog { display: inline-flex; gap: 5px; align-items: center; color: var(--muted); white-space: nowrap; }
+.badge { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--rem); color: #fff; font-size: 12px; text-align: center; }
+
+.layout { display: grid; grid-template-columns: 250px 1fr; min-height: calc(100vh - 56px); }
+aside { border-right: 1px solid var(--line); padding: 12px; position: sticky; top: 56px; height: calc(100vh - 56px); overflow: auto; }
+aside .head { display: flex; gap: 6px; margin-bottom: 8px; }
+aside .head input { flex: 1; min-width: 0; }
+.taglist { list-style: none; margin: 0; padding: 0; }
+.tabs { display: flex; gap: 4px; margin-bottom: 8px; }
+.tabs button { flex: 1; }
+.tabs button.on { background: var(--sel); border-color: var(--accent); font-weight: 600; }
+.taglist li.fold { padding-left: calc(6px + var(--d) * 14px); }
+.taglist .tw { width: 14px; display: inline-block; color: var(--muted); text-align: center; }
+.taglist li.empty-f { color: var(--muted); }
+.ftabs { display: none; gap: 4px; margin-bottom: 8px; font-size: 12.5px; }
+.ftabs.show { display: flex; flex-wrap: wrap; }
+.ftabs button { padding: 2px 8px; font-size: 12.5px; }
+.ftabs button.on { background: var(--sel); border-color: var(--accent); }
+.fnote { font-size: 12px; color: var(--muted); margin: 0 0 8px; }
+.taglist li.drop { outline: 2px dashed var(--accent); background: var(--sel); }
+.card[draggable="true"] { cursor: grab; }
+.card.dragging { opacity: .5; }
+.taglist .fmap { font-size: 11px; color: var(--accent); margin-left: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 110px; }
+.taglist li.newf span:nth-child(2)::after { content: " new"; color: var(--add); font-size: 11px; }
+.card .fold { grid-column: 1 / -1; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); }
+.card .fold select { max-width: 100%; font-size: 12.5px; padding: 2px 6px; }
+.card .fold.moving select { border-color: var(--add); color: var(--add); }
+.card .why { font-size: 11.5px; color: var(--muted); }
+.card.deleting { border-color: var(--rem); background: var(--rem-bg); }
+.card.deleting img, .card.deleting .sum { opacity: .45; }
+.card .del { margin-left: auto; font-size: 12px; padding: 2px 8px; color: var(--rem); border-color: var(--rem); background: transparent; }
+.trash { color: var(--rem); font-size: 12.5px; font-weight: 600; display: inline-block; margin-top: 3px; }
+.seg { display: flex; gap: 0; margin-top: 8px; }
+.seg button { border-radius: 0; flex: 1; }
+.seg button:first-child { border-radius: 7px 0 0 7px; }
+.seg button:last-child { border-radius: 0 7px 7px 0; }
+.seg button.on { background: var(--sel); border-color: var(--accent); font-weight: 600; }
+.grouphead { grid-column: 1 / -1; margin: 10px 0 0; font-size: 15px; display: flex; gap: 8px; align-items: baseline; }
+.grouphead .n { color: var(--muted); font-size: 13px; font-weight: 400; }
+#looseBtn.on { background: var(--sel); border-color: var(--accent); font-weight: 600; }
+.mv { color: var(--accent); font-size: 12.5px; display: inline-block; margin-top: 3px; }
+.taglist li { display: flex; align-items: center; gap: 4px; padding: 3px 6px; border-radius: 6px; cursor: pointer; }
+.taglist li:hover { background: var(--chip); }
+.taglist li.on { background: var(--sel); font-weight: 600; }
+.taglist .n { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+.taglist .more { visibility: hidden; border: 0; background: none; padding: 0 4px; color: var(--muted); }
+.taglist li:hover .more, .taglist li.on .more { visibility: visible; }
+
+main { padding: 12px 16px 40px; min-width: 0; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; color: var(--muted); }
+.bulk { background: var(--sel); color: var(--ink); border-radius: 8px; padding: 6px 10px; display: none; gap: 8px; align-items: center; flex-wrap: wrap; }
+.bulk.show { display: flex; }
+.active-tags .chip { background: var(--sel); }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow);
+  display: grid; grid-template-columns: 74px 1fr; gap: 10px; padding: 10px; position: relative; }
+.card.picked { outline: 2px solid var(--accent); }
+.card img { width: 74px; height: 98px; object-fit: cover; border-radius: 5px; border: 1px solid var(--line); background: var(--chip); }
+.card .pick { position: absolute; top: 8px; left: 8px; width: 18px; height: 18px; }
+.card h3 { font-size: 14px; margin: 0 0 2px; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.card .meta { color: var(--muted); font-size: 12px; margin-bottom: 4px; overflow-wrap: anywhere; }
+.card .sum { font-size: 13px; color: var(--ink); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
+.card .sum.open { -webkit-line-clamp: unset; }
+.card .tags { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.card .pending { color: var(--warn); white-space: nowrap; }
+header a { color: inherit; text-decoration: none; }
+.drawer a { color: var(--accent); }
+.ch { padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.ch .k { display: inline-block; min-width: 64px; font-size: 11.5px; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); }
+.ch.added .k { color: var(--add); } .ch.removed .k { color: var(--rem); }
+h4 { margin: 14px 0 4px; font-size: 13px; }
+.chip { display: inline-flex; align-items: center; gap: 2px; background: var(--chip); color: var(--chip-ink); border-radius: 999px; padding: 1px 4px 1px 9px; font-size: 12.5px; }
+.chip button { border: 0; background: none; padding: 0 5px; color: var(--muted); border-radius: 999px; }
+.chip button:hover { color: var(--rem); }
+.chip.new { background: var(--add-bg); color: var(--add); }
+.chip.plain { padding-right: 9px; }
+.addtag { width: 110px; padding: 2px 8px; border-radius: 999px; font-size: 12.5px; }
+.online { grid-column: 1 / -1; font-size: 11.5px; color: var(--muted); }
+
+.drawer { position: fixed; top: 0; right: 0; height: 100vh; width: min(520px, 100vw); background: var(--panel);
+  border-left: 1px solid var(--line); z-index: 10; transform: translateX(100%); transition: transform .18s; display: flex; flex-direction: column; }
+.drawer.open { transform: none; }
+.drawer .top { padding: 14px 16px; border-bottom: 1px solid var(--line); }
+.drawer .top h2 { margin: 0 0 6px; font-size: 16px; display: flex; justify-content: space-between; }
+.drawer .body { overflow: auto; padding: 10px 16px; flex: 1; }
+.drawer .foot { padding: 12px 16px; border-top: 1px solid var(--line); display: flex; gap: 8px; flex-wrap: wrap; }
+.status { font-size: 13px; color: var(--muted); }
+.status b { color: var(--ink); font-weight: 600; }
+.plan-item { padding: 7px 0; border-bottom: 1px solid var(--line); }
+.plan-item .nm { font-weight: 600; overflow-wrap: anywhere; }
+.plan-item .fd { color: var(--muted); font-size: 12px; }
+.plus { color: var(--add); background: var(--add-bg); border-radius: 4px; padding: 0 4px; margin-right: 3px; font-size: 12.5px; display: inline-block; margin-top: 3px; }
+.minus { color: var(--rem); background: var(--rem-bg); border-radius: 4px; padding: 0 4px; margin-right: 3px; font-size: 12.5px; text-decoration: line-through; display: inline-block; margin-top: 3px; }
+pre.log { background: var(--chip); padding: 8px; border-radius: 6px; white-space: pre-wrap; font-size: 12px; }
+
+#modal { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: none; align-items: center; justify-content: center; z-index: 20; padding: 16px; }
+#modal.show { display: flex; }
+#modal .box { background: var(--panel); border-radius: 12px; padding: 16px; width: min(440px, 100%); box-shadow: 0 10px 40px rgba(0,0,0,.25); }
+#modal h3 { margin: 0 0 8px; font-size: 16px; }
+#modal p { margin: 0 0 10px; color: var(--muted); white-space: pre-line; }
+#modal input { width: 100%; margin-bottom: 10px; }
+#modal .btns { display: flex; justify-content: flex-end; gap: 8px; }
+#toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg);
+  padding: 7px 14px; border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 30; }
+#toast.show { opacity: .95; }
+.empty { color: var(--muted); padding: 30px; text-align: center; }
+
+@media (max-width: 760px) {
+  .layout { grid-template-columns: 1fr; }
+  aside { position: static; height: auto; max-height: 40vh; border-right: 0; border-bottom: 1px solid var(--line); }
+  .grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Tablet tags</h1>
+  <input id="q" type="search" placeholder="Search names, summaries, tags…">
+  <select id="type"><option value="">All types</option></select>
+  <label class="tog"><input type="checkbox" id="onlyChanged"> Not on tablet yet</label>
+  <label class="tog"><input type="checkbox" id="onlyUntagged"> Untagged</label>
+  <label class="tog"><input type="checkbox" id="onlyMoving"> Moving</label>
+  <label class="tog"><input type="checkbox" id="onlyDeleting"> To trash</label>
+  <button id="looseBtn" title="Documents not in any folder, grouped by where they would go">Loose documents <span id="looseN"></span></button>
+  <span class="grow"></span>
+  <button id="undo" title="Undo last edit">Undo</button>
+  <a href="/api/export.csv" download="tablet-tags.csv"><button type="button">Export CSV</button></a>
+  <button id="openChanges">Changes <span class="badge" id="chCount" style="display:none">0</span></button>
+  <button id="openSync" class="primary">Sync to tablet <span class="badge" id="syncCount">0</span></button>
+</header>
+
+<div class="layout">
+  <aside>
+    <div class="tabs"><button id="tabTags" class="on">Tags</button><button id="tabFolders">Folders</button></div>
+    <div class="ftabs" id="ftabs"><button id="fNow" class="on">Now</button><button id="fAfter">After sync</button>
+      <button id="fNew" title="Make a new folder (created on the tablet at Apply)">+ New folder</button>
+      <span style="flex:1"></span><button id="fReset" title="Go back to the AI's suggestions">AI suggestions</button><button id="fClear" title="Keep every document where it is">Clear moves</button></div>
+    <p class="fnote" id="fnote"></p>
+    <div class="head">
+      <input id="tq" type="search" placeholder="Filter tags">
+      <button id="tsort" title="Sort tags">by count</button>
+    </div>
+    <ul class="taglist" id="taglist"></ul>
+  </aside>
+  <main>
+    <div class="bar">
+      <span id="count"></span>
+      <span class="active-tags" id="activeTags"></span>
+      <span class="grow"></span>
+      <button id="pickAll">Select all shown</button>
+    </div>
+    <div class="bulk" id="bulk">
+      <b id="bulkN"></b>
+      <input id="bulkAdd" list="alltags" placeholder="add tag…" class="addtag" style="width:140px">
+      <button id="bulkAddBtn">Add to selected</button>
+      <select id="bulkRem"><option value="">remove tag…</option></select>
+      <button id="bulkRemBtn">Remove from selected</button>
+      <select id="bulkMove"></select>
+      <button id="bulkMoveBtn">Move selected</button>
+      <button id="bulkDelBtn" title="Move them to the tablet's trash on the next Apply (restorable there)">🗑 Delete selected</button>
+      <button id="bulkClear">Clear selection</button>
+    </div>
+    <div class="grid" id="grid"></div>
+  </main>
+</div>
+<datalist id="alltags"></datalist>
+
+<div id="sync" class="drawer" aria-label="Sync to tablet">
+  <div class="top">
+    <h2>Sync to tablet <button id="closeSync" aria-label="Close">✕</button></h2>
+    <div class="status" id="tstatus">Checking tablet…</div>
+    <div class="status" id="tsource"></div>
+    <div class="seg" role="group" aria-label="What to send">
+      <button data-what="moves">Moves only</button><button data-what="tags">Tags only</button><button data-what="both" class="on">Both</button>
+    </div>
+  </div>
+  <div class="body" id="planBody"></div>
+  <div class="foot">
+    <button id="fetchBtn">Fetch tags from tablet</button>
+    <span class="grow" style="flex:1"></span>
+    <button id="applyBtn" class="primary" disabled>Apply to tablet</button>
+  </div>
+</div>
+
+<div id="changes" class="drawer" aria-label="Changes on the tablet">
+  <div class="top">
+    <h2>Changes on the tablet <button id="closeChanges" aria-label="Close">✕</button></h2>
+    <div class="status" id="chSince"></div>
+  </div>
+  <div class="body" id="chBody"></div>
+  <div class="foot">
+    <button id="chCheck">Check tablet now</button>
+    <span style="flex:1"></span>
+    <button id="chAccept" class="primary" disabled>Mark all as seen</button>
+  </div>
+</div>
+
+<div id="modal"><div class="box">
+  <h3 id="mTitle"></h3><p id="mText"></p>
+  <input id="mInput" list="alltags">
+  <div class="btns"><button id="mCancel">Cancel</button><button id="mOk" class="primary">OK</button></div>
+</div></div>
+<div id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+let S = { docs: [], folders: [] }, sel = new Set(), activeTags = [], picked = new Set(), sortByCount = true;
+let sideMode = 'tags', activeFolder = null, openFolders = new Set(), afterView = false;
+const KEEP = '__keep__', NEWF = '__new__';
+async function askNewFolder() {
+  const v = await ask({ title: 'New folder', text: 'Folder path, e.g. Art or Reference/History. Use / for a subfolder.\nIt is created on the tablet when you Apply.', input: '', ok: 'Use this folder' });
+  return v ? v.split('/').map(x => x.trim()).filter(Boolean).join('/') : null;
+}
+const folderNow = d => d.tablet_folder ?? d.folder;
+const folderAfter = d => d.after ?? d.move_to ?? folderNow(d);
+const folderOf = d => afterView ? folderAfter(d) : folderNow(d);
+const moving = d => d.move_to != null;   // the server only sends a move when it changes something
+function allFolderPaths() {
+  // folders as they will be after sync (renamed/moved ones under their new names)
+  const set = new Set([...(S.folders_after || S.folders || []), ...(S.new_folders || [])]);
+  S.docs.forEach(d => { if (folderAfter(d)) set.add(folderAfter(d)); });
+  [...set].forEach(p => { const parts = p.split('/'); for (let i = 1; i < parts.length; i++) set.add(parts.slice(0, i).join('/')); });
+  return [...set].sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()));
+}
+function folderOptions(selected, keepLabel) {
+  return (keepLabel ? `<option value="${KEEP}">${esc(keepLabel)}</option>` : '') +
+    `<option value="" ${selected === '' ? 'selected' : ''}>(top level)</option>` +
+    allFolderPaths().map(p => `<option value="${esc(p)}" ${p === selected ? 'selected' : ''}>${esc(p)}</option>`).join('') +
+    `<option value="${NEWF}">+ New folder…</option>`;
+}
+
+async function api(path, body) {
+  const opt = body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Tag-UI': '1' }, body: JSON.stringify(body) };
+  const r = await fetch(path, opt);
+  const j = await r.json().catch(() => ({ error: 'bad reply' }));
+  if (!r.ok || j.error) throw new Error(j.error || r.statusText);
+  return j;
+}
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2200); }
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function same(a, b) { return a && b && a.length === b.length && [...a].sort().join() === [...b].sort().join(); }
+
+function ask({ title, text = '', input = null, ok = 'OK' }) {
+  return new Promise(res => {
+    $('#mTitle').textContent = title; $('#mText').textContent = text;
+    const inp = $('#mInput'); inp.style.display = input === null ? 'none' : ''; inp.value = input || '';
+    $('#mOk').textContent = ok; $('#modal').classList.add('show');
+    if (input !== null) setTimeout(() => inp.focus(), 30);
+    const done = v => { $('#modal').classList.remove('show'); $('#mOk').onclick = $('#mCancel').onclick = inp.onkeydown = null; res(v); };
+    $('#mOk').onclick = () => done(input === null ? true : inp.value.trim());
+    $('#mCancel').onclick = () => done(null);
+    inp.onkeydown = e => { if (e.key === 'Enter') done(inp.value.trim()); if (e.key === 'Escape') done(null); };
+  });
+}
+
+async function load() {
+  S = await api('/api/state');
+  fillSelect('#type', [...new Set(S.docs.map(d => d.type || d.kind))].sort(), 'All types');
+  $('#undo').disabled = !S.undo;
+  render();
+}
+function fillSelect(id, values, first, label = v => v) {
+  const el = $(id), cur = el.value;
+  el.innerHTML = `<option value="">${first}</option>` + values.map(v => `<option value="${esc(v)}">${esc(label(v))}</option>`).join('');
+  el.value = values.includes(cur) ? cur : '';
+}
+
+function tagCounts(docs) {
+  const c = new Map();
+  docs.forEach(d => d.tags.forEach(t => c.set(t, (c.get(t) || 0) + 1)));
+  return c;
+}
+function pendingOf(d) { return (d.tablet_tags && !same(d.tags, d.tablet_tags)) || moving(d) || d.deleting; }
+const folderOps = () => Object.keys(S.folder_map || {}).length + (S.new_folders || []).filter(p => !(S.folders_after || []).includes(p)).length;
+function mapPath(path) {          // where a current folder path ends up (same rule as the server)
+  const fm = S.folder_map || {}, parts = path ? path.split('/') : [];
+  for (let i = parts.length; i > 0; i--) {
+    const pre = parts.slice(0, i).join('/');
+    if (pre in fm) { if (fm[pre] === null) return null; const rest = parts.slice(i).join('/'); return fm[pre] + (rest ? '/' + rest : ''); }
+  }
+  return path;
+}
+const showMap = (from, to) => from === null ? '➕ new folder ' + esc(to) : to === null ? '✕ remove' : (to.trim() === from.trim() ? '→ same name, stray spaces removed' : '→ ' + esc(to));
+function filtered() {
+  const q = $('#q').value.trim().toLowerCase(), ty = $('#type').value;
+  return S.docs.filter(d =>
+    (activeFolder === null || (activeFolder === '' ? folderOf(d) === '' : folderOf(d) === activeFolder || folderOf(d).startsWith(activeFolder + '/'))) &&
+    (!$('#onlyMoving').checked || moving(d)) &&
+    (!$('#onlyDeleting').checked || d.deleting) &&
+    (!ty || (d.type || d.kind) === ty) &&
+    (!$('#onlyChanged').checked || pendingOf(d)) &&
+    (!$('#onlyUntagged').checked || !d.tags.length) &&
+    activeTags.every(t => d.tags.includes(t)) &&
+    (!q || (d.name + ' ' + d.folder + ' ' + d.summary + ' ' + d.tags.join(' ')).toLowerCase().includes(q)));
+}
+
+function render() {
+  const all = tagCounts(S.docs), shown = filtered();
+  const changed = S.docs.filter(pendingOf).length + folderOps();
+  $('#syncCount').textContent = changed;
+  $('#alltags').innerHTML = [...all.keys()].sort().map(t => `<option value="${esc(t)}">`).join('');
+
+  if (sideMode === 'folders') renderFolders(); else renderTagSide(all);
+
+  $('#count').textContent = `${shown.length} of ${S.docs.length} documents`;
+  const fchip = activeFolder === null ? '' : `<span class="chip">📁 ${esc(activeFolder || 'top level')}<button data-unfold title="Show all folders">✕</button></span> `;
+  $('#activeTags').innerHTML = fchip + activeTags.map(t => `<span class="chip">${esc(t)}<button data-unact="${esc(t)}" title="Stop filtering">✕</button></span>`).join(' ');
+
+  const looseView = activeFolder === '' && !afterView;
+  $('#looseBtn').classList.toggle('on', looseView);
+  $('#looseN').textContent = `(${S.docs.filter(d => folderNow(d) === '').length})`;
+  if (looseView && shown.length) {
+    const groups = new Map();
+    shown.forEach(d => { const k = moving(d) ? d.move_to : null; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(d); });
+    const keys = [...groups.keys()].sort((a, b) => (a === null) - (b === null) || groups.get(b).length - groups.get(a).length || String(a).localeCompare(String(b)));
+    $('#grid').innerHTML = keys.map(k => `<h3 class="grouphead">${k === null ? 'Staying loose' : '→ 📁 ' + esc(k || 'top level')}<span class="n">${groups.get(k).length} documents${k !== null && !(S.folders || []).includes(k) ? ' · new folder' : ''}</span></h3>` +
+      groups.get(k).map(card).join('')).join('');
+  } else {
+    $('#grid').innerHTML = shown.map(card).join('') || '<div class="empty">No documents match.</div>';
+  }
+  renderBulk();
+}
+
+function renderTagSide(all) {
+  $('#ftabs').classList.remove('show'); $('#fnote').textContent = '';
+  $('#tsort').style.display = ''; $('#tq').placeholder = 'Filter tags';
+  const tq = $('#tq').value.trim().toLowerCase();
+  let tags = [...all.entries()].filter(([t]) => !tq || t.includes(tq));
+  tags.sort(sortByCount ? (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]) : (a, b) => a[0].localeCompare(b[0]));
+  $('#taglist').innerHTML = tags.map(([t, n]) =>
+    `<li class="${activeTags.includes(t) ? 'on' : ''}" data-tag="${esc(t)}"><span>${esc(t)}</span><span class="n">${n}</span>` +
+    `<button class="more" data-more="${esc(t)}" title="Rename, merge or drop">⋯</button></li>`).join('') ||
+    '<li style="color:var(--muted)">no tags</li>';
+}
+
+function renderFolders() {
+  $('#tsort').style.display = 'none'; $('#tq').placeholder = 'Filter folders';
+  const tq = $('#tq').value.trim().toLowerCase();
+  $('#ftabs').classList.add('show');
+  $('#fnote').textContent = afterView ? (S.scheme_notes || '') : '';
+  // every folder, including parents of document folders and empty ones
+  const paths = new Set(afterView ? allFolderPaths() : S.folders);
+  S.docs.forEach(d => { if (folderOf(d)) paths.add(folderOf(d)); });
+  [...paths].forEach(p => { const parts = p.split('/'); for (let i = 1; i < parts.length; i++) paths.add(parts.slice(0, i).join('/')); });
+  const existing = new Set(afterView ? (S.folders_after || []) : S.folders);
+  const fmap = S.folder_map || {};
+  const direct = new Map(), total = new Map(), tagmix = new Map();
+  S.docs.forEach(d => {
+    const fo = folderOf(d);
+    direct.set(fo, (direct.get(fo) || 0) + 1);
+    const parts = fo ? fo.split('/') : [];
+    for (let i = 1; i <= parts.length; i++) {
+      const p = parts.slice(0, i).join('/');
+      total.set(p, (total.get(p) || 0) + 1);
+      const m = tagmix.get(p) || new Map(); d.tags.forEach(t => m.set(t, (m.get(t) || 0) + 1)); tagmix.set(p, m);
+    }
+  });
+  const sorted = [...paths].sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()));
+  const hasKids = p => sorted.some(x => x.startsWith(p + '/'));
+  const visible = p => { const parts = p.split('/'); for (let i = 1; i < parts.length; i++) if (!openFolders.has(parts.slice(0, i).join('/'))) return false; return true; };
+  const top = direct.get('') || 0;
+  let html = `<li class="${activeFolder === null ? 'on' : ''}" data-folder="*"><span class="tw"></span><span>All documents</span><span class="n">${S.docs.length}</span></li>` +
+    `<li class="${activeFolder === '' ? 'on' : ''}" data-folder=""><span class="tw"></span><span>(top level, no folder)</span><span class="n">${top}</span></li>`;
+  html += sorted.filter(p => (tq ? p.toLowerCase().includes(tq) : visible(p))).map(p => {
+    const depth = tq ? 0 : p.split('/').length - 1, name = tq ? p : p.split('/').pop();
+    const n = total.get(p) || 0, kids = hasKids(p);
+    const tops = [...(tagmix.get(p) || new Map()).entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([t, c]) => `${t} (${c})`).join(', ');
+    return `<li class="fold ${activeFolder === p ? 'on' : ''} ${n ? '' : 'empty-f'} ${afterView && !existing.has(p) ? 'newf' : ''}" style="--d:${depth}" data-folder="${esc(p)}" title="${esc(p)}${tops ? '\nmost used tags: ' + esc(tops) : '\nempty'}">` +
+      `<span class="tw" data-twist="${esc(p)}">${kids && !tq ? (openFolders.has(p) ? '▾' : '▸') : ''}</span><span>${esc(name)}</span>` +
+      (!afterView && p in fmap ? `<span class="fmap">${showMap(p, fmap[p])}</span>` : '') +
+      `<span class="n">${n}</span>` +
+      (!afterView && existing.has(p) ? `<button class="more" data-fmore="${esc(p)}" title="Rename, move or remove this folder">⋯</button>` : '') +
+      (afterView && !existing.has(p) ? `<button class="more" data-nmore="${esc(p)}" title="Rename or delete this new folder">⋯</button>` : '') + `</li>`;
+  }).join('');
+  $('#taglist').innerHTML = html;
+}
+
+function card(d) {
+  const pending = pendingOf(d), mv = moving(d);
+  const chips = d.tags.map(t => {
+    const isNew = d.tablet_tags && !d.tablet_tags.includes(t);
+    return `<span class="chip ${isNew ? 'new' : ''}" title="${isNew ? 'not on the tablet yet' : 'on the tablet'}">${esc(t)}<button data-rm="${esc(t)}" data-id="${d.id}" aria-label="Remove ${esc(t)}">✕</button></span>`;
+  }).join('');
+  const removed = (d.tablet_tags || []).filter(t => !d.tags.includes(t)).map(t => `<span class="minus" title="will be removed from the tablet">${esc(t)}</span>`).join('');
+  return `<div class="card ${picked.has(d.id) ? 'picked' : ''} ${d.deleting ? 'deleting' : ''}" data-id="${d.id}" draggable="true">
+    <input type="checkbox" class="pick" data-pick="${d.id}" ${picked.has(d.id) ? 'checked' : ''} aria-label="Select">
+    <img loading="lazy" src="/thumb/${d.id}.png" alt="">
+    <div>
+      <h3 title="${esc(d.name)}">${esc(d.name)}</h3>
+      <div class="meta">${esc(d.folder || 'top level')} · ${esc(d.type || d.kind)} · ${d.pages} p${d.opened ? ' · opened ' + d.opened : ''}${d.deleting ? ' · <span class="trash">🗑 to the tablet’s trash on Apply</span>' : pending ? ' · <span class="pending">● not on tablet yet</span>' : ''}</div>
+      <div class="sum" data-sum>${esc(d.summary) || '<i>no summary</i>'}</div>
+    </div>
+    <div class="fold ${folderAfter(d) !== folderNow(d) ? 'moving' : ''}">📁 ${folderAfter(d) !== folderNow(d) ? `<span>${esc(folderNow(d) || 'top level')} →</span>` : ''}
+      <select data-move="${d.id}" aria-label="Folder after sync">${folderOptions(folderAfter(d), '')}</select>
+      ${mv && d.why ? `<span class="why">${esc(d.why)}</span>` : ''}
+      <button class="del" data-del="${d.id}" title="${d.deleting ? 'Keep it after all' : 'Move it to the tablet’s trash on the next Apply (it can be restored from the trash on the tablet)'}">${d.deleting ? '↩ Keep' : '🗑 Delete'}</button></div>
+    <div class="tags">${chips}${removed}<input class="addtag" list="alltags" placeholder="+ tag" data-add="${d.id}"></div>
+    ${d.online && d.online.length ? `<div class="online">Online subjects: ${esc(d.online.slice(0, 6).join('; '))}</div>` : ''}
+  </div>`;
+}
+
+function renderBulk() {
+  const n = picked.size;
+  $('#bulk').classList.toggle('show', n > 0);
+  $('#bulkN').textContent = `${n} selected`;
+  const c = tagCounts(S.docs.filter(d => picked.has(d.id)));
+  fillSelect('#bulkRem', [...c.keys()].sort(), 'remove tag…', t => `${t} (${c.get(t)})`);
+  if (n) $('#bulkMove').innerHTML = `<option value="__none__">move to folder…</option><option value="${KEEP}">keep where they are</option>` + folderOptions(null, '').replace(' selected', '');
+}
+
+async function setTags(id, tags) {
+  try { await api('/api/doc', { id, tags }); await load(); } catch (e) { toast('Not saved: ' + e.message); }
+}
+
+// ---- events ----
+['#q', '#tq'].forEach(s => $(s).addEventListener('input', render));
+['#type', '#onlyChanged', '#onlyUntagged', '#onlyMoving', '#onlyDeleting'].forEach(s => $(s).addEventListener('change', render));
+function setSide(m) { sideMode = m; $('#tq').value = ''; $('#tabTags').classList.toggle('on', m === 'tags'); $('#tabFolders').classList.toggle('on', m === 'folders'); render(); }
+$('#tabTags').onclick = () => setSide('tags');
+$('#tabFolders').onclick = () => setSide('folders');
+$('#tsort').onclick = () => { sortByCount = !sortByCount; $('#tsort').textContent = sortByCount ? 'by count' : 'A–Z'; render(); };
+$('#undo').onclick = async () => { try { await api('/api/undo', {}); toast('Undone'); await load(); } catch (e) { toast(e.message); } };
+
+$('#taglist').addEventListener('click', async e => {
+  const more = e.target.closest('[data-more]');
+  if (more) return tagMenu(more.dataset.more);
+  const fmore = e.target.closest('[data-fmore]');
+  if (fmore) return folderMenu(fmore.dataset.fmore);
+  const nmore = e.target.closest('[data-nmore]');
+  if (nmore) return newFolderMenu(nmore.dataset.nmore);
+  const tw = e.target.closest('[data-twist]');
+  if (tw && tw.textContent) { const p = tw.dataset.twist; openFolders.has(p) ? openFolders.delete(p) : openFolders.add(p); return render(); }
+  const fl = e.target.closest('li[data-folder]');
+  if (fl) { const p = fl.dataset.folder; activeFolder = p === '*' ? null : p; if (p && p !== '*') openFolders.add(p); render(); return window.scrollTo({ top: 0 }); }
+  const li = e.target.closest('li[data-tag]');
+  if (!li) return;
+  const t = li.dataset.tag;
+  activeTags = activeTags.includes(t) ? activeTags.filter(x => x !== t) : [...activeTags, t];
+  render(); window.scrollTo({ top: 0 });
+});
+$('#activeTags').addEventListener('click', e => {
+  if (e.target.closest('[data-unfold]')) { activeFolder = null; return render(); }
+  const b = e.target.closest('[data-unact]'); if (!b) return;
+  activeTags = activeTags.filter(x => x !== b.dataset.unact); render();
+});
+
+async function newFolder() {
+  const v = await ask({ title: 'New folder', text: 'Folder path in the new layout, e.g. Library/Art or Projects.\nUse / for a subfolder. It is created on the tablet when you Apply.\nThen drag documents onto it, or pick it in a card’s 📁 menu.', input: activeFolder && afterView ? activeFolder + '/' : '', ok: 'Create' });
+  if (!v) return;
+  try {
+    const r = await api('/api/newfolder', { op: 'add', path: v });
+    toast(`New folder ${r.path}`);
+    afterView = true; $('#fAfter').classList.add('on'); $('#fNow').classList.remove('on');
+    r.path.split('/').forEach((_, i, a) => openFolders.add(a.slice(0, i + 1).join('/')));
+    activeFolder = r.path; await load();
+  } catch (err) { toast(err.message); }
+}
+async function newFolderMenu(path) {
+  const n = S.docs.filter(d => folderAfter(d) === path || folderAfter(d).startsWith(path + '/')).length;
+  const v = await ask({ title: `New folder “${path}” (${n} documents going in)`,
+    text: 'Type a new path to rename it (everything going into it follows).\nType - to delete it: its documents go back to where they would otherwise be.', input: path, ok: 'Save' });
+  if (v === null || v === path) return;
+  try {
+    if (v === '-' || v === '') { const r = await api('/api/newfolder', { op: 'delete', path }); toast(`Deleted ${path} (${r.docs} documents back)`); if (activeFolder === path) activeFolder = null; }
+    else { await api('/api/newfolder', { op: 'rename', path, to: v }); toast(`Renamed to ${v}`); if (activeFolder === path) activeFolder = v; }
+    await load();
+  } catch (err) { toast(err.message); }
+}
+async function folderMenu(path) {
+  const cur = (S.folder_map || {})[path];
+  const n = S.docs.filter(d => folderNow(d) === path || folderNow(d).startsWith(path + '/')).length;
+  const v = await ask({ title: `Folder “${path}” (${n} documents now)`,
+    text: 'Type its new path to rename or move it (e.g. Tech/DIY). It keeps everything inside it.\nType - to remove it once it is empty (it goes to the tablet\'s trash).\nClear the box to leave it as it is.',
+    input: cur === undefined ? path : (cur === null ? '-' : cur), ok: 'Save' });
+  if (v === null) return;
+  try {
+    const to = v === '' || v === path ? '__keep__' : (v === '-' ? null : v);
+    await api('/api/folder', { path, to });
+    toast(to === '__keep__' ? 'Folder stays as it is' : to === null ? 'Will be removed if empty' : `Folder → ${to}`);
+    await load();
+  } catch (err) { toast(err.message); }
+}
+async function tagMenu(tag) {
+  const n = S.docs.filter(d => d.tags.includes(tag)).length;
+  const choice = await ask({ title: `Tag “${tag}” (${n} documents)`, text: 'Type a new name to rename it, or the name of another tag to merge into it.\nLeave empty and press Drop to remove it from every document.', input: tag, ok: 'Rename / merge' });
+  if (choice === null) return;
+  try {
+    if (choice === '') {
+      if (!(await ask({ title: `Drop “${tag}”?`, text: `It will be removed from ${n} documents. Undo can bring it back.`, ok: 'Drop' }))) return;
+      await api('/api/tag', { op: 'drop', tag });
+      activeTags = activeTags.filter(x => x !== tag); toast(`Dropped ${tag}`);
+    } else if (choice !== tag) {
+      const exists = S.docs.some(d => d.tags.includes(choice));
+      await api('/api/tag', { op: exists ? 'merge' : 'rename', tag, to: choice });
+      activeTags = activeTags.map(x => x === tag ? choice : x); toast(exists ? `Merged into ${choice}` : `Renamed to ${choice}`);
+    }
+    await load();
+  } catch (e) { toast(e.message); }
+}
+// The rename dialog doubles as drop: an empty name means drop.
+$('#mInput').addEventListener('input', () => { if ($('#mOk').textContent.startsWith('Rename') || $('#mOk').textContent === 'Drop tag') $('#mOk').textContent = $('#mInput').value.trim() ? 'Rename / merge' : 'Drop tag'; });
+
+$('#grid').addEventListener('click', async e => {
+  const del = e.target.closest('[data-del]');
+  if (del) {
+    const d = S.docs.find(x => x.id === del.dataset.del);
+    try {
+      await api('/api/delete', { ids: [d.id], undo: d.deleting });
+      toast(d.deleting ? `Keeping “${d.name}”` : `“${d.name}” goes to the tablet’s trash on the next Apply (Undo to take it back)`);
+      await load();
+    } catch (err) { toast(err.message); }
+    return;
+  }
+  const rm = e.target.closest('[data-rm]');
+  if (rm) { const d = S.docs.find(x => x.id === rm.dataset.id); return setTags(d.id, d.tags.filter(t => t !== rm.dataset.rm)); }
+  const pk = e.target.closest('[data-pick]');
+  if (pk) { pk.checked ? picked.add(pk.dataset.pick) : picked.delete(pk.dataset.pick); pk.closest('.card').classList.toggle('picked', pk.checked); return renderBulk(); }
+  const sm = e.target.closest('[data-sum]');
+  if (sm) sm.classList.toggle('open');
+});
+$('#grid').addEventListener('keydown', e => {
+  const inp = e.target.closest('[data-add]');
+  if (!inp || e.key !== 'Enter' || !inp.value.trim()) return;
+  const d = S.docs.find(x => x.id === inp.dataset.add);
+  const t = inp.value.trim();
+  if (!d.tags.includes(t)) setTags(d.id, [...d.tags, t]);
+});
+$('#grid').addEventListener('input', e => {   // picking from the suggestion list
+  const inp = e.target.closest('[data-add]');
+  if (!inp || e.inputType !== 'insertReplacementText' || !inp.value.trim()) return;
+  const d = S.docs.find(x => x.id === inp.dataset.add);
+  if ([...$('#alltags').options].some(o => o.value === inp.value.trim()) && !d.tags.includes(inp.value.trim())) setTags(d.id, [...d.tags, inp.value.trim()]);
+});
+
+$('#grid').addEventListener('change', async e => {
+  const sel = e.target.closest('[data-move]'); if (!sel) return;
+  const d = S.docs.find(x => x.id === sel.dataset.move);
+  let v = sel.value;
+  if (v === NEWF) { v = await askNewFolder(); if (v === null) return render(); }
+  const to = v === (d.auto ?? folderNow(d)) ? null : v;
+  try { await api('/api/move', { ids: [d.id], to }); toast(to === null ? 'Stays where it is' : `Will move to ${to || 'top level'}`); await load(); } catch (err) { toast(err.message); }
+});
+$('#bulkMoveBtn').onclick = async () => {
+  let v = $('#bulkMove').value; if (v === '__none__') return toast('Pick a folder first');
+  if (v === NEWF) { v = await askNewFolder(); if (v === null) return; }
+  await api('/api/move', { ids: [...picked], to: v === KEEP ? null : v }); toast(v === KEEP ? 'They stay where they are' : `Moving ${picked.size} to ${v || 'top level'}`); await load();
+};
+$('#fNew').onclick = newFolder;
+$('#fNow').onclick = () => { afterView = false; $('#fNow').classList.add('on'); $('#fAfter').classList.remove('on'); render(); };
+$('#fAfter').onclick = () => { afterView = true; $('#fAfter').classList.add('on'); $('#fNow').classList.remove('on'); render(); };
+$('#fReset').onclick = async () => { if (await ask({ title: 'Go back to the AI suggestions?', text: 'Every move you changed by hand is replaced with the AI suggestion. Undo can bring them back.', ok: 'Use suggestions' })) { await api('/api/moves/reset', { to: 'suggested' }); await load(); } };
+$('#fClear').onclick = async () => { if (await ask({ title: 'Keep every document where it is?', text: 'All planned moves are cleared. Undo can bring them back.', ok: 'Clear moves' })) { await api('/api/moves/reset', {}); await load(); } };
+$('#looseBtn').onclick = () => {
+  const on = !(activeFolder === '' && !afterView);
+  afterView = false; $('#fNow').classList.add('on'); $('#fAfter').classList.remove('on');
+  activeFolder = on ? '' : null;
+  if (on) setSide('folders'); else render();
+  window.scrollTo({ top: 0 });
+};
+// ---- drag documents onto folders ----
+$('#grid').addEventListener('dragstart', e => {
+  const c = e.target.closest('.card'); if (!c) return;
+  const ids = picked.has(c.dataset.id) ? [...picked] : [c.dataset.id];
+  e.dataTransfer.setData('text/x-docs', JSON.stringify(ids)); e.dataTransfer.effectAllowed = 'move';
+  c.classList.add('dragging');
+  if (sideMode !== 'folders') setSide('folders');
+});
+$('#grid').addEventListener('dragend', e => { e.target.closest('.card')?.classList.remove('dragging'); });
+const dropRow = e => { const li = e.target.closest('li[data-folder]'); return li && li.dataset.folder !== '*' ? li : null; };
+$('#taglist').addEventListener('dragover', e => {
+  const li = dropRow(e); if (!li || !e.dataTransfer.types.includes('text/x-docs')) return;
+  e.preventDefault(); document.querySelectorAll('#taglist li.drop').forEach(x => x !== li && x.classList.remove('drop')); li.classList.add('drop');
+});
+$('#taglist').addEventListener('dragleave', e => { const li = dropRow(e); if (li && !li.contains(e.relatedTarget)) li.classList.remove('drop'); });
+$('#taglist').addEventListener('drop', async e => {
+  const li = dropRow(e); if (!li) return;
+  e.preventDefault(); li.classList.remove('drop');
+  let ids; try { ids = JSON.parse(e.dataTransfer.getData('text/x-docs')); } catch { return; }
+  // rows in the Now view are today's folders: aim at where that folder will be after sync
+  let to = afterView ? li.dataset.folder : mapPath(li.dataset.folder);
+  if (to === null) return toast('That folder is being removed; pick another');
+  try {
+    const keep = ids.filter(id => (S.docs.find(d => d.id === id)?.auto ?? null) === to);
+    if (keep.length) await api('/api/move', { ids: keep, to: null });
+    const mv = ids.filter(id => !keep.includes(id));
+    if (mv.length) await api('/api/move', { ids: mv, to });
+    toast(`${ids.length} document${ids.length > 1 ? 's' : ''} → ${to || 'top level'}`);
+    await load();
+  } catch (err) { toast(err.message); }
+});
+$('#pickAll').onclick = () => { filtered().forEach(d => picked.add(d.id)); render(); };
+$('#bulkClear').onclick = () => { picked.clear(); render(); };
+$('#bulkDelBtn').onclick = async () => {
+  const n = picked.size; if (!n) return;
+  const ok = await ask({ title: `Delete ${n} document${n > 1 ? 's' : ''}?`,
+    text: 'They go to the tablet’s trash on the next Apply in the Sync panel, where they can still be restored. Nothing changes on the tablet until then, and Undo takes this back.', ok: 'Mark for the trash' });
+  if (!ok) return;
+  await api('/api/delete', { ids: [...picked] }); toast(`${n} marked for the trash`); picked.clear(); await load();
+};
+$('#bulkAddBtn').onclick = async () => {
+  const t = $('#bulkAdd').value.trim(); if (!t) return;
+  await api('/api/bulk', { ids: [...picked], add: [t] }); $('#bulkAdd').value = ''; toast(`Added ${t} to ${picked.size}`); await load();
+};
+$('#bulkRemBtn').onclick = async () => {
+  const t = $('#bulkRem').value; if (!t) return;
+  await api('/api/bulk', { ids: [...picked], remove: [t] }); toast(`Removed ${t}`); await load();
+};
+
+// ---- sync panel ----
+$('#openSync').onclick = openSync;
+$('#closeSync').onclick = () => $('#sync').classList.remove('open');
+async function openSync() {
+  $('#sync').classList.add('open');
+  refreshPlan();
+  checkTablet();
+}
+async function checkTablet() {
+  $('#tstatus').textContent = 'Checking tablet…';
+  try {
+    const t = await api('/api/tablet');
+    $('#tstatus').innerHTML = t.reachable
+      ? `Tablet <b>reachable</b> · notebook app <b>${esc(t.xochitl)}</b> · ghostwriter <b>${esc(t.ghostwriter)}</b>` +
+        (t.cloud_registered ? ' · signed in to reMarkable cloud' : '')
+      : `<span style="color:var(--rem)">Tablet <b>not reachable</b>, so Apply is off.</span> Wake the tablet (press its button) and make sure its Wi-Fi is on, then <a href="#" id="recheck">check again</a>.<br><span style="font-size:11.5px">${esc(t.error || '')}</span>`;
+    $('#applyBtn').dataset.ok = t.reachable ? '1' : '';
+    $('#applyBtn').title = t.reachable ? '' : 'The tablet is not reachable';
+    syncApplyBtn();
+    const rc = $('#recheck'); if (rc) rc.onclick = ev => { ev.preventDefault(); checkTablet(); };
+  } catch (e) { $('#tstatus').textContent = e.message; }
+}
+let PLAN = [], RAW = null, WHAT = 'both';
+function restrict(items, what) {
+  return items.map(x => ({ ...x, add: what === 'moves' ? [] : x.add, remove: what === 'moves' ? [] : x.remove,
+    move_to: what === 'tags' ? undefined : x.move_to, delete: what === 'tags' ? undefined : x.delete }))
+    .filter(x => x.add.length || x.remove.length || x.move_to != null || x.delete);
+}
+document.querySelectorAll('.seg button').forEach(b => b.onclick = () => {
+  WHAT = b.dataset.what;
+  document.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === b));
+  if (RAW) renderPlan(RAW);
+});
+async function refreshPlan() { RAW = await api('/api/sync'); renderPlan(RAW); }
+function renderPlan(p) {
+  PLAN = restrict(p.plan, WHAT);
+  const newF = WHAT === 'tags' ? [] : (p.new_folders || []);
+  $('#tsource').textContent = 'Comparing with: ' + p.source;
+  $('#planBody').innerHTML = (PLAN.length
+    ? `<p class="status">${PLAN.length} documents will change on the tablet: ${PLAN.filter(x => x.add.length || x.remove.length).length} get new tags, ${PLAN.filter(x => x.move_to != null).length} move folder${PLAN.some(x => x.delete) ? `, <b>${PLAN.filter(x => x.delete).length} go to the trash</b>` : ''}.</p>` +
+      (newF.length ? `<p class="status">New folders to create: <b>${newF.map(esc).join(', ')}</b></p>` : '') +
+      (WHAT !== 'tags' && (p.folder_ops || []).length ? `<h4>Folder changes (applied with a full Apply)</h4>` + p.folder_ops.map(f =>
+        `<div class="plan-item"><span class="mv">📁 ${f.from === null ? '' : esc(f.from)} ${f.to === null ? '→ <b>remove</b> (trash, only if empty)' : showMap(f.from, f.to)}</span></div>`).join('') +
+        ((p.kept || []).length ? `<p class="status">Kept because not empty: ${p.kept.map(esc).join(', ')}</p>` : '') + `<h4>Documents</h4>` : '') +
+      PLAN.map(x => `<div class="plan-item">
+        <div class="nm">${esc(x.name)}</div><div class="fd">${esc(x.folder || 'top level')} · <a href="#" data-one="${x.id}">apply just this one</a></div>
+        ${x.delete ? `<div class="trash">🗑 to the tablet’s trash (restorable there)</div><br>` : ''}${x.move_to != null ? `<div class="mv">📁 ${esc(x.folder || 'top level')} → ${esc(x.move_to || 'top level')}</div><br>` : ''}${x.add.map(t => `<span class="plus">+ ${esc(t)}</span>`).join('')}${x.remove.map(t => `<span class="minus">${esc(t)}</span>`).join('')}
+      </div>`).join('')
+    : '<p class="empty">The tablet already matches.</p>') +
+    (p.missing.length ? `<p class="status">${p.missing.length} catalogued documents are no longer on the tablet and are skipped.</p>` : '');
+  syncApplyBtn();
+}
+function syncApplyBtn() {
+  const b = $('#applyBtn'); b.disabled = !((PLAN.length || (WHAT !== 'tags' && (RAW?.folder_ops || []).length)) && b.dataset.ok);
+  b.textContent = `Apply ${{ moves: 'moves', tags: 'tags', both: 'tags + moves' }[WHAT]} (${PLAN.length})`;
+}
+
+$('#fetchBtn').onclick = async () => {
+  $('#fetchBtn').disabled = true; $('#fetchBtn').textContent = 'Fetching…';
+  try {
+    const r = await api('/api/tablet/fetch', {});
+    toast('Read the tablet’s tags' + (r.new_on_tablet.length ? ` · ${r.new_on_tablet.length} new documents on the tablet are not catalogued yet` : ''));
+    await load(); await refreshPlan();
+  } catch (e) { toast(e.message); }
+  $('#fetchBtn').disabled = false; $('#fetchBtn').textContent = 'Fetch tags from tablet';
+};
+$('#planBody').addEventListener('click', e => {
+  const a = e.target.closest('[data-one]'); if (!a) return;
+  e.preventDefault(); applyIds([a.dataset.one]);
+});
+$('#applyBtn').onclick = () => applyIds(PLAN.map(x => x.id), true);
+async function applyIds(ids, full = false) {
+  const one = ids.length === 1 ? PLAN.find(x => x.id === ids[0]) : null;
+  const label = { moves: 'Move', tags: 'Tag', both: 'Change' }[WHAT];
+  const ok = await ask({ title: one ? `${label} “${one.name}” on the tablet?` : `${label} ${ids.length} documents on the tablet (${{ moves: 'folder moves only', tags: 'tags only', both: 'tags and folder moves' }[WHAT]})?`,
+    text: `This will:\n• re-read the tablet and save a copy of each file it changes to your backups folder${PLAN.some(x => ids.includes(x.id) && x.delete) ? `\n• move ${PLAN.filter(x => ids.includes(x.id) && x.delete).length} deleted documents to the tablet’s trash (you can restore them there)` : ''}\n• stop the notebook app for a few seconds, write ${{ moves: 'the folder moves (creating any new folders)', tags: 'the tags', both: 'the tags and folder moves (creating any new folders)' }[WHAT]}, and start it again\n\nGhostwriter must be idle. Anything open on the tablet closes.`, ok: 'Apply to tablet' });
+  if (!ok) return;
+  const b = $('#applyBtn'); b.disabled = true; b.textContent = 'Applying…';
+  try {
+    const r = await api('/api/tablet/apply', { confirm: true, ids, what: WHAT, folders: full });
+    $('#planBody').innerHTML = `<pre class="log">${esc(r.log.join('\n'))}</pre>`;
+    toast(`Tags written to ${r.done} documents`);
+    await load(); setTimeout(refreshPlan, 1500);
+  } catch (e) {
+    $('#planBody').insertAdjacentHTML('afterbegin', `<pre class="log">Apply stopped: ${esc(e.message)}</pre>`);
+    b.disabled = false; syncApplyBtn();
+  }
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('#sync').classList.remove('open'); $('#changes').classList.remove('open'); } });
+
+// ---- changes on the tablet + history ----
+function chLine(c) {
+  const f = x => esc(Array.isArray(x) ? (x.join(', ') || 'no tags') : (x || 'top level'));
+  const what = { added: `new in ${f(c.folder)}`, removed: `gone (was in ${f(c.folder)})`, renamed: `was “${esc(c.from)}”`,
+    moved: `${f(c.from)} → ${f(c.to)}`, retagged: `${f(c.from)} → ${f(c.to)}`, edited: `written in or changed (${f(c.folder)})` }[c.change];
+  return `<div class="ch ${c.change}"><span class="k">${c.change}</span> <b>${esc(c.name)}</b> <span class="status">${what}</span></div>`;
+}
+async function loadChanges(showPanel) {
+  try {
+    const r = await api('/api/changes');
+    const n = r.changes.length;
+    $('#chCount').style.display = n ? '' : 'none'; $('#chCount').textContent = n;
+    if (!showPanel) return;
+    $('#chSince').innerHTML = r.never_fetched ? 'The tablet hasn’t been read yet. Press Check tablet now.'
+      : `Comparing the tablet (read ${esc(r.fetched)}) with how it was at <b>${esc(r.since)}</b> (${esc(r.why || 'first look')}).`;
+    $('#chAccept').disabled = !n;
+    const h = await api('/api/history');
+    const syncs = h.syncs.filter(x => x.name).slice(0, 60);
+    $('#chBody').innerHTML = (n ? `<p class="status">${n} changes we didn’t make:</p>` + r.changes.map(chLine).join('')
+        : '<p class="empty">No changes since then.</p>') +
+      `<h4>Sync record</h4>` + (syncs.length ? syncs.map(x => `<div class="ch"><span class="k">${esc(x.time.slice(0, 16).replace('T', ' '))}</span> <b>${esc(x.name)}</b>
+        <span class="status">${x.folder_before !== x.folder_after ? `📁 ${esc(x.folder_before || 'top level')} → ${esc(x.folder_after || 'top level')} ` : ''}tags: ${esc((x.tags_after || []).join(', ') || 'none')}</span></div>`).join('')
+        : '<p class="status">Nothing synced yet. Every Apply is recorded here.</p>') +
+      `<h4>Changes seen before</h4>` + (h.changes.length ? h.changes.slice(0, 60).map(c => chLine(c).replace('<span class="k">', `<span class="k" title="seen ${esc(c.seen)}">`)).join('') : '<p class="status">None yet.</p>');
+  } catch (e) { if (showPanel) $('#chBody').innerHTML = `<p class="empty">${esc(e.message)}</p>`; }
+}
+$('#openChanges').onclick = () => { $('#changes').classList.add('open'); loadChanges(true); };
+$('#closeChanges').onclick = () => $('#changes').classList.remove('open');
+$('#chCheck').onclick = async () => {
+  $('#chCheck').disabled = true; $('#chCheck').textContent = 'Reading tablet…';
+  try { await api('/api/tablet/fetch', {}); await load(); await loadChanges(true); } catch (e) { toast(e.message); }
+  $('#chCheck').disabled = false; $('#chCheck').textContent = 'Check tablet now';
+};
+$('#chAccept').onclick = async () => {
+  if (!(await ask({ title: 'Mark these changes as seen?', text: 'They stay in the history; the comparison starts again from the tablet as it is now.', ok: 'Mark as seen' }))) return;
+  await api('/api/changes/accept', {}); loadChanges(true);
+};
+loadChanges(false);
+
+load().catch(e => { $('#grid').innerHTML = `<div class="empty">Could not load: ${esc(e.message)}</div>`; });
+</script>
+</body>
+</html>

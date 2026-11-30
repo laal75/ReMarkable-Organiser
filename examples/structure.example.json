@@ -1,0 +1,25 @@
+{
+ "folder_map": {
+  "Books ": "Library",
+  "Old notes": "Notes/Archive",
+  "Empty folder": null
+ },
+ "moves": {
+  "Library/History": [
+   [
+    "",
+    "A History of"
+   ],
+   [
+    "Books ",
+    "The Romans"
+   ]
+  ],
+  "Notes": [
+   [
+    "",
+    "Meeting notes"
+   ]
+  ]
+ }
+}

@@ -1,0 +1,19 @@
+{
+ "_about": "Edit and rerun build.py. 'drop' removes a tag everywhere; 'merge' renames old -> new.",
+ "drop": ["notes", "notebook-notes", "guide", "reference", "administration"],
+ "merge": {
+  "artillery": "military-manual",
+  "novel": "fiction",
+  "short-stories": "fiction",
+  "romance": "fiction",
+  "phonetics": "linguistics",
+  "phonology": "linguistics",
+  "calligraphy": "art",
+  "photography": "art",
+  "fashion": "art",
+  "pharmacology": "chemistry",
+  "colonialism": "history",
+  "food": "home",
+  "firmware": "electronics"
+ }
+}

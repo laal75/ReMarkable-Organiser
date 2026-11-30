@@ -1,0 +1,7 @@
+# Your own settings and library: never published
+settings.json
+catalogue*/
+records/
+__pycache__/
+*.before-*
+*.tmp

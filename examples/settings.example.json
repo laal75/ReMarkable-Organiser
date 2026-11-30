@@ -1,0 +1,21 @@
+{
+  "tablet": "root@192.168.1.50",
+  "lm_url": "http://localhost:1234/v1/chat/completions",
+  "lm_model": "google/gemma-3-12b",
+  "backups": "~/Backups/reMarkable",
+  "backup_xochitl": "~/Backups/reMarkable/2026-01-01/xochitl",
+  "suggested_tags": "history, fiction, science, art, rpg, diy, planner, journal, notes",
+  "lookup": {
+    "skip_folders": [
+      "Personal",
+      "Work/Contracts"
+    ],
+    "skip_names": [
+      "my novel draft",
+      "^invoice"
+    ],
+    "bad_authors": [
+      "scanner-pc"
+    ]
+  }
+}
