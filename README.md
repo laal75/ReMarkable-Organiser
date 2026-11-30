@@ -17,6 +17,8 @@ changes on the tablet.
 - **Sync to the tablet**: writes tags, moves, folder changes and deletions onto the tablet over SSH,
   after backing up every file it changes. The changes are also flagged for reMarkable cloud sync.
 - **Change watcher**: keeps a record of what was synced and reports what changed on the tablet since.
+- **Backup follows the tablet**: after each sync, moves, renames and tags are copied into your main
+  backup, and documents deleted from the tablet are put aside (not erased) until you empty them.
 
 Tested on a reMarkable Paper Pro. The file format is the same on the reMarkable 2, and the `.rm`
 reader handles both v5 and v6 pages.
@@ -96,7 +98,23 @@ and moves whole folders (keeping their IDs) and moves documents by folder and na
 - **Delete** never erases anything: Apply moves the document to the tablet's own trash, where it can
   be restored or emptied from the tablet.
 - **Changes**: what changed on the tablet since the last sync (`python3 watch.py` does the same from
-  the command line, and can run on a timer).
+  the command line, and can run on a timer), and the state of your backup.
+
+## The backup follows the tablet
+
+After each Apply (or with **Bring it up to date** in the Changes panel, or
+`python3 backup_mirror.py <backup>/xochitl --apply`), the main backup is compared with the tablet:
+
+- documents and folders moved or renamed on the tablet are moved or renamed in the backup too;
+- changed tags are copied into the backup's own `.content` files (nothing else in them changes, so
+  they still match the pages the backup holds);
+- new folders are copied in; new documents are only counted (back up again to get their pages);
+- documents now in the tablet's trash, or gone from it, are **put aside**: all their files are moved to
+  `deleted/` beside the backup and listed in the Changes panel, until you press **Empty for good**.
+
+Every backup file it changes is copied first to `replaced/<time>/` beside the backup. If the copy of
+the tablet it compares against looks incomplete, it stops rather than putting things aside. Start the
+tag browser with `--frozen-backup` to leave the backup alone.
 
 Every edit is saved as you go (`catalogue/tags-final.json`, `moves-final.json`, `folder-map.json`,
 `new-folders.json`, `deletes.json`) and can be undone.
@@ -122,6 +140,7 @@ refers to a folder by its ID keeps working.
 | `load_structure.py` | loads a structure you wrote into the tag browser's plan |
 | `tagui.py`, `tagui.html` | the tag browser and tablet sync |
 | `tabletstate.py`, `watch.py` | the sync record and change watcher |
+| `backup_mirror.py` | keeps the main backup following the tablet |
 | `settings.py` | reads `settings.json` |
 
 ## Cautions
