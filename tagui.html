@@ -65,6 +65,7 @@ aside .head input { flex: 1; min-width: 0; }
 .card.deleting { border-color: var(--rem); background: var(--rem-bg); }
 .card.deleting img, .card.deleting .sum { opacity: .45; }
 .card .del { margin-left: auto; font-size: 12px; padding: 2px 8px; color: var(--rem); border-color: var(--rem); background: transparent; }
+button.danger { color: var(--rem); border-color: var(--rem); }
 .trash { color: var(--rem); font-size: 12.5px; font-weight: 600; display: inline-block; margin-top: 3px; }
 .seg { display: flex; gap: 0; margin-top: 8px; }
 .seg button { border-radius: 0; flex: 1; }
@@ -718,7 +719,7 @@ async function applyIds(ids, full = false) {
   const one = ids.length === 1 ? PLAN.find(x => x.id === ids[0]) : null;
   const label = { moves: 'Move', tags: 'Tag', both: 'Change' }[WHAT];
   const ok = await ask({ title: one ? `${label} “${one.name}” on the tablet?` : `${label} ${ids.length} documents on the tablet (${{ moves: 'folder moves only', tags: 'tags only', both: 'tags and folder moves' }[WHAT]})?`,
-    text: `This will:\n• re-read the tablet and save a copy of each file it changes to your backups folder${PLAN.some(x => ids.includes(x.id) && x.delete) ? `\n• move ${PLAN.filter(x => ids.includes(x.id) && x.delete).length} deleted documents to the tablet’s trash (you can restore them there)` : ''}\n• stop the notebook app for a few seconds, write ${{ moves: 'the folder moves (creating any new folders)', tags: 'the tags', both: 'the tags and folder moves (creating any new folders)' }[WHAT]}, and start it again\n\nGhostwriter must be idle. Anything open on the tablet closes.`, ok: 'Apply to tablet' });
+    text: `This will:\n• re-read the tablet and save a copy of each file it changes to your backups folder${PLAN.some(x => ids.includes(x.id) && x.delete) ? `\n• move ${PLAN.filter(x => ids.includes(x.id) && x.delete).length} deleted documents to the tablet’s trash (you can restore them there)` : ''}\n• then bring the main backup up to date: moves and tags copied in, deleted documents put aside\n• stop the notebook app for a few seconds, write ${{ moves: 'the folder moves (creating any new folders)', tags: 'the tags', both: 'the tags and folder moves (creating any new folders)' }[WHAT]}, and start it again\n\nGhostwriter must be idle. Anything open on the tablet closes.`, ok: 'Apply to tablet' });
   if (!ok) return;
   const b = $('#applyBtn'); b.disabled = true; b.textContent = 'Applying…';
   try {
@@ -756,8 +757,36 @@ async function loadChanges(showPanel) {
       `<h4>Sync record</h4>` + (syncs.length ? syncs.map(x => `<div class="ch"><span class="k">${esc(x.time.slice(0, 16).replace('T', ' '))}</span> <b>${esc(x.name)}</b>
         <span class="status">${x.folder_before !== x.folder_after ? `📁 ${esc(x.folder_before || 'top level')} → ${esc(x.folder_after || 'top level')} ` : ''}tags: ${esc((x.tags_after || []).join(', ') || 'none')}</span></div>`).join('')
         : '<p class="status">Nothing synced yet. Every Apply is recorded here.</p>') +
-      `<h4>Changes seen before</h4>` + (h.changes.length ? h.changes.slice(0, 60).map(c => chLine(c).replace('<span class="k">', `<span class="k" title="seen ${esc(c.seen)}">`)).join('') : '<p class="status">None yet.</p>');
+      `<h4>Changes seen before</h4>` + (h.changes.length ? h.changes.slice(0, 60).map(c => chLine(c).replace('<span class="k">', `<span class="k" title="seen ${esc(c.seen)}">`)).join('') : '<p class="status">None yet.</p>') +
+      `<div id="backupBox"><h4>Backup</h4><p class="status">Loading…</p></div>`;
+    loadBackup();
   } catch (e) { if (showPanel) $('#chBody').innerHTML = `<p class="empty">${esc(e.message)}</p>`; }
+}
+const mb = n => (n / 1e6).toFixed(1) + ' MB';
+async function loadBackup() {
+  const box = $('#backupBox'); if (!box) return;
+  try {
+    const b = await api('/api/backup');
+    box.innerHTML = `<h4>Backup</h4>
+      <p class="status">${esc(b.path)}<br>${b.follows ? 'Follows the tablet after every Apply: moves, renames and tags are copied in, and deleted documents are put aside.' : 'Left as it is (started with --frozen-backup).'}</p>
+      <p class="status">${b.pending_n ? `Not up to date: ${esc(b.pending)}. <button id="bkUpdate">Bring it up to date</button>` : esc(b.pending || 'Up to date with the tablet.')}</p>
+      ${b.aside.length ? `<p class="status"><b>${b.aside.length} documents put aside</b> (${mb(b.aside_bytes)}) in ${esc(b.aside_dir)}: deleted or emptied from the tablet’s trash. They stay there until you empty it. <button id="bkEmpty" class="danger">Empty for good…</button></p>` +
+        b.aside.slice(0, 80).map(x => `<div class="ch"><span class="k">${esc(x.time.slice(0, 16).replace('T', ' '))}</span> <b>${esc(x.name)}</b> <span class="status">${esc(x.folder || 'top level')} · ${esc(x.why)} · ${mb(x.bytes)}</span></div>`).join('')
+        : '<p class="status">Nothing put aside.</p>'}`;
+    const up = $('#bkUpdate');
+    if (up) up.onclick = async () => {
+      if (!(await ask({ title: 'Bring the backup up to date?', text: `${b.pending}.\n\nChanged files are copied first (to replaced/ beside the backup); deleted documents are moved to deleted/, not erased.`, ok: 'Update the backup' }))) return;
+      up.disabled = true; up.textContent = 'Updating…';
+      try { const r = await api('/api/backup/update', { confirm: true }); toast(r.log.slice(-1)[0] || 'Done'); } catch (e) { toast(e.message); }
+      loadBackup();
+    };
+    const em = $('#bkEmpty');
+    if (em) em.onclick = async () => {
+      if (!(await ask({ title: `Erase ${b.aside.length} put-aside documents for good?`, text: `${mb(b.aside_bytes)} in ${b.aside_dir} will be deleted permanently. This can't be undone. Anything still in the tablet’s own trash can be restored there.`, ok: 'Erase for good' }))) return;
+      try { const r = await api('/api/backup/empty', { confirm: true }); toast(`Erased ${r.emptied} documents (${mb(r.bytes)})`); } catch (e) { toast(e.message); }
+      loadBackup();
+    };
+  } catch (e) { box.innerHTML = `<h4>Backup</h4><p class="empty">${esc(e.message)}</p>`; }
 }
 $('#openChanges').onclick = () => { $('#changes').classList.add('open'); loadChanges(true); };
 $('#closeChanges').onclick = () => $('#changes').classList.remove('open');

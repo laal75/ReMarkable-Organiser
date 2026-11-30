@@ -26,6 +26,7 @@ from urllib.parse import urlparse
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import tabletstate as ts  # noqa: E402
+import backup_mirror  # noqa: E402
 
 import settings  # noqa: E402
 
@@ -45,6 +46,8 @@ FINAL = os.path.join(CAT, "tags-final.json")
 # modified, synced=false), like an edit made on the tablet itself, so reMarkable cloud sync
 # picks it up. Start with --no-cloud-flags to write the changes without these marks.
 CLOUD_FLAGS = "--no-cloud-flags" not in args
+# After each Apply, the main backup follows the tablet (see backup_mirror.py); --frozen-backup to leave it
+FOLLOW_BACKUP = "--frozen-backup" not in args
 HISTORY = os.path.join(CAT, "tags-history.jsonl")
 TABLET_STATE = ts.MIRROR   # latest copy of the tablet's .content/.metadata (shared with watch.py)
 THUMBS = os.path.join(CAT, "thumbs")
@@ -626,6 +629,12 @@ def apply_to_tablet(ids, log, what="both", with_folders=True):
         log(f"notebook app: {out}")
 
         fetch_from_tablet()
+        # The main backup follows the tablet: moves, renames and tags; deleted documents put aside
+        if FOLLOW_BACKUP:
+            try:
+                backup_mirror.apply(BACKUP, TABLET_STATE, log)
+            except Exception as e:
+                log(f"the backup was not brought up to date: {e}")
         after = ts.read_state(TABLET_STATE)
         stamp_iso = ts.now()
         ts.log_lines(ts.SYNC_LOG, [{"time": stamp_iso, "id": uid, "name": plan[uid]["name"],
@@ -797,6 +806,18 @@ class Handler(BaseHTTPRequestHandler):
                                 "changes": ts.read_log(ts.CHANGES_LOG, 300)[::-1]})
             elif path == "/api/tablet":
                 self.send(200, tablet_status())
+            elif path == "/api/backup":
+                aside = backup_mirror.put_aside(BACKUP)
+                out = {"path": BACKUP, "follows": FOLLOW_BACKUP, "aside": aside, "aside_bytes": sum(x["bytes"] for x in aside),
+                       "aside_dir": backup_mirror.aside_dir(BACKUP)}
+                try:
+                    p = backup_mirror.plan(BACKUP, TABLET_STATE)
+                    out["pending"] = backup_mirror.summary(p)
+                    out["pending_n"] = len(p["patches"]) + len(p["aside"]) + len(p["new_folders"])
+                    out["new_docs"] = p["new_docs"]
+                except Exception as e:
+                    out["pending"], out["pending_n"] = str(e), 0
+                self.send(200, out)
             elif path == "/api/export.csv":
                 buf = io.StringIO()
                 w = csv.writer(buf)
@@ -824,6 +845,18 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/tablet/fetch":
                 new = fetch_from_tablet()
                 return self.send(200, {"ok": True, "new_on_tablet": new, "source": tablet_source()})
+            if path == "/api/backup/update":
+                if body.get("confirm") is not True:
+                    return self.send(400, {"error": "confirm required"})
+                lines = []
+                with lock:
+                    backup_mirror.apply(BACKUP, TABLET_STATE, lambda s: lines.append(s))
+                return self.send(200, {"ok": True, "log": lines})
+            if path == "/api/backup/empty":
+                if body.get("confirm") is not True:
+                    return self.send(400, {"error": "confirm required"})
+                n, size = backup_mirror.empty(BACKUP, body.get("ids"))
+                return self.send(200, {"ok": True, "emptied": n, "bytes": size})
             if path == "/api/changes/accept":
                 ts.save_expected(ts.read_state(TABLET_STATE), "marked as seen in the tag browser")
                 return self.send(200, {"ok": True})
